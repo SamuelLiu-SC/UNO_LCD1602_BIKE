@@ -29,7 +29,13 @@ allowing precise, non-blocking pulse timing on the rising edge.
 
 ## Behaviour
 
-- Line 1 of the LCD always shows `hello`.
+- Line 1 shows the current run timer as `t:MM:SS` and cumulative run time as
+  `T:<minutes>`.
+- The cumulative minutes are stored in EEPROM once per completed minute and
+  retained across board restarts. A power loss can discard the unfinished
+  minute since the last checkpoint.
+- Both timers count only while pulses are being detected; they pause after
+  2 seconds without a pulse and resume when the sensor detects motion again.
 - Line 2 shows `RPM: <value>`, recalculated from the time between
   consecutive rising-edge pulses on D2 (more accurate at low speed than a
   fixed counting window).
@@ -45,7 +51,7 @@ to tune:
 | `PULSES_PER_REV`           | Sensor pulses per revolution (default `1`)       |
 | `MIN_PULSE_INTERVAL_US`    | Debounce guard in microseconds (default `2000`)  |
 | `ZERO_TIMEOUT_US`          | No-pulse timeout before showing 0 RPM (default `2000000`, i.e. 2 s) |
-| `DISPLAY_UPDATE_MS`        | LCD refresh interval in milliseconds (default `250`) |
+| `DISPLAY_UPDATE_MS`        | LCD refresh interval in milliseconds (default `1000`) |
 
 If your LCD backpack uses a different I2C address, update it in the
 `LiquidCrystal_I2C lcd(0x27, 16, 2);` line. You can find the address with
@@ -53,14 +59,16 @@ an I2C scanner sketch if needed.
 
 ## Requirements
 
-- [`arduino-cli`](https://arduino.github.io/arduino-cli/) installed and on `PATH`
+- [`arduino-cli`](https://arduino.github.io/arduino-cli/) installed (on `PATH`
+  for Makefile use; the Windows batch file uses its configured CLI path)
 - `arduino:avr` core installed (`arduino-cli core install arduino:avr`)
 - `LiquidCrystal_I2C` library installed (`arduino-cli lib install "LiquidCrystal_I2C"`)
 - User in the `dialout` group (or equivalent) for serial port access
 
 ## Build, upload, monitor
 
-A [Makefile](Makefile) wraps the common `arduino-cli` commands. Defaults:
+A [Makefile](Makefile) wraps the common `arduino-cli` commands on systems with
+Make and `arduino-cli` on `PATH`. Defaults:
 
 - `FQBN` = `arduino:avr:uno`
 - `PORT` = `/dev/ttyUSB0`
@@ -75,3 +83,18 @@ make upload   # compile and flash to the board
 make monitor  # open the serial monitor
 make clean    # remove build/ artifacts
 ```
+
+On Windows, [arduino.bat](arduino.bat) uses the Arduino CLI installed at
+`E:\arduino\cli\arduino-cli_1.5.2-rc.1_Windows_64bit\arduino-cli.exe`.
+Run it from Command Prompt or PowerShell in this project directory:
+
+```bat
+.\arduino.bat build
+.\arduino.bat upload COM3
+.\arduino.bat monitor COM3
+.\arduino.bat clean
+```
+
+Running `arduino.bat` without arguments builds the sketch. Replace `COM3` with
+the port assigned to your board. The Arduino AVR core and `LiquidCrystal_I2C`
+library listed in Requirements must be installed before compiling.
