@@ -20,6 +20,7 @@ struct TotalTimeRecord {
 };
 
 volatile unsigned long lastPulseMicros = 0;
+volatile unsigned long lastActivityMicros = 0;
 volatile unsigned long pulseIntervalMicros = 0;
 volatile bool hasReceivedPulse = false;
 
@@ -34,6 +35,7 @@ uint32_t lastPersistedTotalMinutes = 0;
 uint32_t nextRecordSequence = 1;
 uint16_t nextRecordSlot = 0;
 int lastShownRpm = -1;
+bool backlightOn = true;
 
 uint8_t recordChecksum(uint32_t sequence, uint32_t totalMinutes) {
   uint8_t checksum = 0xA5;
@@ -93,6 +95,7 @@ void onPulse() {
   if (interval >= MIN_PULSE_INTERVAL_US) {
     pulseIntervalMicros = interval;
     lastPulseMicros = now;
+    lastActivityMicros = now;
     hasReceivedPulse = true;
   }
 }
@@ -104,6 +107,7 @@ void setup() {
   loadTotalTime();
   lcd.init();
   lcd.backlight();
+  lastActivityMicros = micros();
   lastTimeUpdateMs = millis();
 }
 
@@ -116,13 +120,22 @@ void loop() {
     lastDisplayMs = nowMs;
   }
 
-  unsigned long interval, sinceLastPulse;
+  unsigned long interval, sinceLastPulse, sinceLastActivity;
   bool running;
   noInterrupts();
   interval = pulseIntervalMicros;
   sinceLastPulse = micros() - lastPulseMicros;
+  sinceLastActivity = micros() - lastActivityMicros;
   running = hasReceivedPulse && sinceLastPulse <= ZERO_TIMEOUT_US;
   interrupts();
+
+  if (sinceLastActivity >= IDLE_RESET_TIMEOUT_US && backlightOn) {
+    lcd.noBacklight();
+    backlightOn = false;
+  } else if (sinceLastActivity < IDLE_RESET_TIMEOUT_US && !backlightOn) {
+    lcd.backlight();
+    backlightOn = true;
+  }
 
   if (running) {
     unsigned long runElapsedMs = elapsedMs + runElapsedRemainderMs;
