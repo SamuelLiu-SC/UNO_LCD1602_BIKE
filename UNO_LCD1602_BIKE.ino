@@ -9,6 +9,7 @@ const uint8_t SENSOR_PIN = 2;                        // D2 = INT0 on UNO
 const uint8_t PULSES_PER_REV = 1;                    // sensor pulses per wheel/crank revolution
 const unsigned long MIN_PULSE_INTERVAL_US = 2000UL;  // debounce guard, ignore pulses closer than this
 const unsigned long ZERO_TIMEOUT_US = 2000000UL;     // show 0 RPM if no pulse for this long
+const unsigned long IDLE_RESET_TIMEOUT_US = 60000000UL;
 // const unsigned long DISPLAY_UPDATE_MS = 250UL;       // LCD refresh rate
 const unsigned long DISPLAY_UPDATE_MS = 1000UL;       // LCD refresh rate
 
@@ -26,6 +27,8 @@ unsigned long lastDisplayMs = 0;
 unsigned long lastTimeUpdateMs = 0;
 uint32_t runElapsedSeconds = 0;
 uint16_t runElapsedRemainderMs = 0;
+uint32_t totalElapsedSeconds = 0;
+uint16_t totalElapsedRemainderMs = 0;
 uint32_t totalMinutesAtStart = 0;
 uint32_t lastPersistedTotalMinutes = 0;
 uint32_t nextRecordSequence = 1;
@@ -122,16 +125,23 @@ void loop() {
   interrupts();
 
   if (running) {
-    elapsedMs += runElapsedRemainderMs;
-    runElapsedSeconds += elapsedMs / 1000;
-    runElapsedRemainderMs = elapsedMs % 1000;
+    unsigned long runElapsedMs = elapsedMs + runElapsedRemainderMs;
+    runElapsedSeconds += runElapsedMs / 1000;
+    runElapsedRemainderMs = runElapsedMs % 1000;
+
+    unsigned long totalElapsedMs = elapsedMs + totalElapsedRemainderMs;
+    totalElapsedSeconds += totalElapsedMs / 1000;
+    totalElapsedRemainderMs = totalElapsedMs % 1000;
+  } else if (hasReceivedPulse && sinceLastPulse >= IDLE_RESET_TIMEOUT_US) {
+    runElapsedSeconds = 0;
+    runElapsedRemainderMs = 0;
   }
 
   if (!updateDisplay) {
     return;
   }
 
-  uint32_t totalMinutes = totalMinutesAtStart + runElapsedSeconds / 60;
+  uint32_t totalMinutes = totalMinutesAtStart + totalElapsedSeconds / 60;
   if (totalMinutes > lastPersistedTotalMinutes) {
     persistTotalTime(totalMinutes);
   }
