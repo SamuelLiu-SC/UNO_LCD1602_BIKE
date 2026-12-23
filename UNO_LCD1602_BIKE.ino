@@ -175,7 +175,7 @@ void loop() {
   uint32_t runMinutes = runElapsedSeconds / 60;
   uint32_t runSeconds = runElapsedSeconds % 60;
   char timeLine[17];
-  snprintf(timeLine, sizeof(timeLine), "t:%02lu:%02lu T:%lu",
+  snprintf(timeLine, sizeof(timeLine), "t: %02lu:%02lu T: %lu",
            static_cast<unsigned long>(runMinutes),
            static_cast<unsigned long>(runSeconds),
            static_cast<unsigned long>(totalMinutes));
