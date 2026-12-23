@@ -7,6 +7,7 @@ LiquidCrystal_I2C lcd(0x27, 16, 2);
 
 const uint8_t SENSOR_PIN = 2;                        // D2 = INT0 on UNO
 const uint8_t PULSES_PER_REV = 1;                    // sensor pulses per wheel/crank revolution
+const uint16_t MAX_RPM = 1000;                       // cap displayed and recorded RPM
 const unsigned long MIN_PULSE_INTERVAL_US = 2000UL;  // debounce guard, ignore pulses closer than this
 const unsigned long ZERO_TIMEOUT_US = 2000000UL;     // show 0 RPM if no pulse for this long
 const unsigned long IDLE_RESET_TIMEOUT_US = 60000000UL;
@@ -36,6 +37,7 @@ uint32_t nextRecordSequence = 1;
 uint16_t nextRecordSlot = 0;
 int lastShownRpm = -1;
 bool backlightOn = true;
+uint16_t rpmRecord = 0;
 
 uint8_t recordChecksum(uint32_t sequence, uint32_t totalMinutes) {
   uint8_t checksum = 0xA5;
@@ -162,6 +164,12 @@ void loop() {
   int rpm = 0;
   if (interval > 0 && sinceLastPulse <= ZERO_TIMEOUT_US) {
     rpm = (int)(60000000UL / (interval * PULSES_PER_REV));
+    if (rpm > MAX_RPM) {
+      rpm = MAX_RPM;
+    }
+  }
+  if (rpm > rpmRecord) {
+    rpmRecord = rpm;
   }
 
   uint32_t runMinutes = runElapsedSeconds / 60;
@@ -177,7 +185,8 @@ void loop() {
   if (rpm != lastShownRpm) {
     lastShownRpm = rpm;
     char buf[17];
-    snprintf(buf, sizeof(buf), "RPM: %-10d", rpm);
+    snprintf(buf, sizeof(buf), "RPM:%4d R:%4u", rpm,
+             static_cast<unsigned int>(rpmRecord));
     lcd.setCursor(0, 1);
     lcd.print(buf);
   }

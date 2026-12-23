@@ -39,6 +39,9 @@ allowing precise, non-blocking pulse timing on the rising edge.
 - Line 2 shows `RPM: <value>`, recalculated from the time between
   consecutive rising-edge pulses on D2 (more accurate at low speed than a
   fixed counting window).
+- The end of line 2 shows the highest RPM reached since startup as `R:<value>`;
+  the live RPM and record are capped by `MAX_RPM` (default `1000`) and the
+  record resets after a restart.
 - If no pulse is seen for 2 seconds, the display falls back to `RPM: 0`
   (sensor/wheel stopped).
 - A pulse closer than 2 ms to the previous one is ignored as debounce/noise.
@@ -49,6 +52,7 @@ to tune:
 | Constant                  | Meaning                                         |
 |----------------------------|--------------------------------------------------|
 | `PULSES_PER_REV`           | Sensor pulses per revolution (default `1`)       |
+| `MAX_RPM`                  | Maximum displayed/recorded RPM (default `1000`)  |
 | `MIN_PULSE_INTERVAL_US`    | Debounce guard in microseconds (default `2000`)  |
 | `ZERO_TIMEOUT_US`          | No-pulse timeout before showing 0 RPM (default `2000000`, i.e. 2 s) |
 | `DISPLAY_UPDATE_MS`        | LCD refresh interval in milliseconds (default `1000`) |
@@ -85,8 +89,11 @@ make clean    # remove build/ artifacts
 ```
 
 On Windows, [arduino.bat](arduino.bat) uses the Arduino CLI installed at
-`E:\arduino\cli\arduino-cli_1.5.2-rc.1_Windows_64bit\arduino-cli.exe`.
-Run it from Command Prompt or PowerShell in this project directory:
+`E:\arduino\cli\arduino-cli_1.5.2-rc.1_Windows_64bit\arduino-cli.exe`,
+falling back to
+`C:\arduino_cli\arduino-cli_1.5.2-rc.1_Windows_64bit\arduino-cli.exe` if the
+first location is unavailable. Run it from Command Prompt or PowerShell in
+this project directory:
 
 ```bat
 .\arduino.bat build

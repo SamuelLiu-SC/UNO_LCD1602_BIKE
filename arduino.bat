@@ -9,6 +9,10 @@ set "ACTION=%~1"
 set "PORT=%~2"
 
 if not exist "%CLI%" (
+  set "CLI=C:\arduino_cli\arduino-cli_1.5.2-rc.1_Windows_64bit\arduino-cli.exe"
+)
+
+if not exist "%CLI%" (
   echo Arduino CLI not found: "%CLI%"
   exit /b 1
 )
