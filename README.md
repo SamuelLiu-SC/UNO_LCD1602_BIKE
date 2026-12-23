@@ -6,6 +6,9 @@ live RPM calculated from a pulse sensor (e.g. a bike wheel/crank sensor).
 
 ![Project Screenshot](images/ee1864b9-332b-498b-a0cc-f98d227a1ce5.jpeg)
 
+Updated:
+![Project Screenshot updated](images/2336dd19-ec86-4ee1-926b-858293c71425.jfif)
+
 ## Hardware
 
 - Arduino UNO (or compatible, e.g. CH340-based clone)
